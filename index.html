@@ -477,7 +477,7 @@
 
             <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-parchment-300 space-y-4">
               <div class="border-b border-parchment-200 pb-3">
-                <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                <span id="import-status-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
                   <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
                   Rezept erkannt
                 </span>
@@ -1175,6 +1175,7 @@
     let currentImportedRecipe = null;
     let importOpenedFromEditor = false;
     let importTimerIds = [];
+    let importRunId = 0;
 
     /*************************************************************************
      * 3. HILFSFUNKTIONEN
@@ -2080,6 +2081,8 @@
       document.getElementById('import-processing-bar').classList.add('hidden');
       document.getElementById('import-result-panel').classList.add('hidden');
       document.getElementById('apply-import-btn').disabled = true;
+      const structuredRadio = document.querySelector('input[name="import-target-mode"][value="STRUCTURED"]');
+      if (structuredRadio) structuredRadio.checked = true;
 
       document.getElementById('import-modal').classList.remove('hidden');
     }
@@ -2090,6 +2093,7 @@
     }
 
     function clearImportTimers() {
+      importRunId++;
       importTimerIds.forEach(id => clearTimeout(id));
       importTimerIds = [];
     }
@@ -2131,46 +2135,284 @@
         .replace(/\b\w/g, c => c.toUpperCase()) || 'Importiertes Rezept';
 
       if (isImage) {
+        // Für Fotos gibt es (noch) keine Texterkennung: keine erfundenen Werte anzeigen,
+        // sondern nur das Foto und einen Hinweis. Zutaten werden im Editor erfasst.
         const reader = new FileReader();
         reader.onload = function(e) {
-          runImportExtractionSimulation({
+          clearImportTimers();
+          document.getElementById('import-processing-bar').classList.add('hidden');
+          currentImportedRecipe = {
             sourceType: 'IMAGE',
             fileName: file.name,
             previewDataUrl: e.target.result,
             title: cleanTitle,
-            ingredients: [
-              { amount: 500, unit: 'g', name: 'Weizenmehl Type 550', note: '' },
-              { amount: 310, unit: 'ml', name: 'Wasser', note: '' },
-              { amount: 10, unit: 'g', name: 'Frische Hefe', note: '' },
-              { amount: 10, unit: 'g', name: 'Salz', note: '' }
-            ],
-            steps: [
-              { order: 1, instruction: 'Zutaten 10 Minuten zu einem geschmeidigen Teig kneten.', durationMinutes: 10 },
-              { order: 2, instruction: '90 Minuten gehen lassen, formen und bei 230 °C ca. 30 Minuten backen.', durationMinutes: 120 }
-            ],
-            freetext: `Importiert aus ${file.name}:\n\nZutaten:\n500 g Weizenmehl Type 550, 310 ml Wasser, 10 g frische Hefe, 10 g Salz.\n\nZubereitung:\nTeig 10 Min. kneten, 90 Min. gehen lassen, formen und bei 230 °C ca. 30 Min. backen.`
-          });
+            ingredients: [],
+            steps: [],
+            freetext: '',
+            notice: 'Für Rezeptfotos gibt es noch keine automatische Texterkennung. Übernimm das Rezept in den Editor und trage Zutaten und Schritte dort ein.'
+          };
+          renderImportResultPanel();
         };
         reader.readAsDataURL(file);
       } else {
+        importRecipeFromPdf(file, cleanTitle);
+      }
+    }
+
+    /* ---------- Echter PDF-Import (pdf.js) ---------- */
+    const PDFJS_VERSION = '3.11.174';
+    let pdfJsLoadingPromise = null;
+
+    function loadPdfJs() {
+      if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+      if (pdfJsLoadingPromise) return pdfJsLoadingPromise;
+      pdfJsLoadingPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.min.js`;
+        script.onload = () => {
+          if (!window.pdfjsLib) { reject(new Error('pdf.js nicht verfügbar')); return; }
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.worker.min.js`;
+          resolve(window.pdfjsLib);
+        };
+        script.onerror = () => { pdfJsLoadingPromise = null; reject(new Error('pdf.js konnte nicht geladen werden')); };
+        document.head.appendChild(script);
+      });
+      return pdfJsLoadingPromise;
+    }
+
+    function setImportProgress(pct, text) {
+      document.getElementById('import-processing-bar').classList.remove('hidden');
+      document.getElementById('import-processing-fill').style.width = `${pct}%`;
+      document.getElementById('import-processing-percent').textContent = `${pct} %`;
+      document.getElementById('import-processing-label').textContent = text;
+    }
+
+    async function importRecipeFromPdf(file, fallbackTitle) {
+      clearImportTimers();
+      currentImportedRecipe = null;
+      document.getElementById('apply-import-btn').disabled = true;
+      document.getElementById('import-result-panel').classList.add('hidden');
+      setImportProgress(15, 'PDF-Text wird ausgelesen...');
+      const runId = importRunId;
+
+      try {
+        const pdfjsLib = await loadPdfJs();
+        const buffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
+        const lines = [];
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          lines.push(...buildPdfLines(content.items, p));
+          if (runId !== importRunId) return;
+          setImportProgress(15 + Math.round(55 * p / pdf.numPages), 'PDF-Text wird ausgelesen...');
+        }
+        if (runId !== importRunId) return;
+        setImportProgress(85, 'Zutaten und Schritte werden erkannt...');
+        const parsed = parseRecipeFromPdfLines(lines);
         const sizeKb = Math.max(1, Math.round(file.size / 1024));
-        runImportExtractionSimulation({
+
+        currentImportedRecipe = {
           sourceType: 'PDF',
           fileName: file.name,
           fileSizeLabel: `${sizeKb} KB`,
-          title: cleanTitle,
-          ingredients: [
-            { amount: 400, unit: 'g', name: 'Dinkelmehl Type 630', note: '' },
-            { amount: 100, unit: 'g', name: 'Dinkelvollkornmehl', note: '' },
-            { amount: 330, unit: 'ml', name: 'Wasser', note: '' },
-            { amount: 10, unit: 'g', name: 'Salz', note: '' }
-          ],
-          steps: [
-            { order: 1, instruction: 'Zutaten mischen, Teig ruhen lassen und bei 240 °C fallend auf 200 °C backen.', durationMinutes: 40 }
-          ],
-          freetext: `Importiert aus ${file.name}:\n\nZutaten:\n400 g Dinkelmehl Type 630, 100 g Dinkelvollkornmehl, 330 ml Wasser, 10 g Salz.\n\nZubereitung:\nTeig ansetzen, ruhen lassen und bei 240 °C fallend auf 200 °C backen.`
+          title: parsed.title || fallbackTitle,
+          ingredients: parsed.ingredients,
+          steps: parsed.steps,
+          freetext: parsed.freetext,
+          notice: !parsed.freetext.trim()
+            ? 'Die PDF enthält keinen auslesbaren Text (vermutlich ein Scan). Bitte das Rezept im Editor manuell erfassen.'
+            : (parsed.ingredients.length === 0
+              ? 'Es wurden keine Zutaten mit Mengen erkannt. Der Text wird als Freitext-Rezept übernommen.'
+              : '')
+        };
+        document.getElementById('import-processing-bar').classList.add('hidden');
+        if (parsed.ingredients.length === 0) {
+          const ft = document.querySelector('input[name="import-target-mode"][value="FREETEXT"]');
+          if (ft) ft.checked = true;
+        }
+        renderImportResultPanel();
+      } catch (err) {
+        if (runId !== importRunId) return;
+        console.error('PDF-Import fehlgeschlagen', err);
+        document.getElementById('import-processing-bar').classList.add('hidden');
+        showToast('PDF konnte nicht gelesen werden. Bitte Internetverbindung prüfen oder eine andere Datei wählen.');
+      }
+    }
+
+    // Textstücke einer Seite anhand ihrer Position zu Zeilen und Spalten zusammensetzen.
+    // Nötig, weil Tabellen im reinen Textfluss oft in falscher Reihenfolge stehen.
+    function buildPdfLines(items, pageNo) {
+      const parts = items
+        .filter(it => it.str && it.str.trim())
+        .map(it => ({
+          str: it.str,
+          x: it.transform[4],
+          y: it.transform[5],
+          w: it.width || 0,
+          size: Math.abs(it.transform[3]) || it.height || 0
+        }))
+        .sort((a, b) => b.y - a.y || a.x - b.x);
+
+      const rows = [];
+      parts.forEach(part => {
+        const row = rows.find(r => Math.abs(r.y - part.y) <= Math.max(2, part.size * 0.3));
+        if (row) row.parts.push(part); else rows.push({ y: part.y, parts: [part] });
+      });
+      rows.sort((a, b) => b.y - a.y);
+
+      return rows.map(row => {
+        row.parts.sort((a, b) => a.x - b.x);
+        const cols = [];
+        let current = null;
+        row.parts.forEach(part => {
+          const gap = current ? part.x - current.end : 0;
+          const colGap = Math.max(12, part.size * 1.5);
+          if (!current || gap > colGap) {
+            current = { text: part.str, x: part.x, end: part.x + part.w };
+            cols.push(current);
+          } else {
+            current.text += (gap > part.size * 0.15 && !/\s$/.test(current.text) && !/^\s/.test(part.str) ? ' ' : '') + part.str;
+            current.end = part.x + part.w;
+          }
+        });
+        cols.forEach(c => { c.text = c.text.replace(/\s+/g, ' ').trim(); });
+        const filtered = cols.filter(c => c.text);
+        return {
+          page: pageNo,
+          y: row.y,
+          size: Math.max(...row.parts.map(p => p.size)),
+          cols: filtered,
+          text: filtered.map(c => c.text).join('  ')
+        };
+      }).filter(l => l.cols.length > 0);
+    }
+
+    const IMPORT_UNIT_RE = '(kg|g|mg|ml|cl|dl|l|EL|TL|Stk\\.?|Stück|Prisen?|Pck\\.?|Päckchen|Msp\\.?|Becher|Tassen?)';
+    const IMPORT_NUM_RE = '(\\d+(?:[.,]\\d+)?|\\d+\\s*/\\s*\\d+|½|¼|¾)';
+
+    function parseImportNumber(raw) {
+      const s = String(raw).trim();
+      if (s === '½') return 0.5;
+      if (s === '¼') return 0.25;
+      if (s === '¾') return 0.75;
+      const frac = s.match(/^(\d+)\s*\/\s*(\d+)$/);
+      if (frac) return Math.round((Number(frac[1]) / Number(frac[2])) * 100) / 100;
+      return Number(s.replace(',', '.'));
+    }
+
+    function parseDurationMinutes(text) {
+      const m = String(text).match(/(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?\s*(min|minuten|h|std|stunden)\b/i);
+      if (!m) return '';
+      const value = Number(m[1].replace(',', '.'));
+      return /^min/i.test(m[2]) ? Math.round(value) : Math.round(value * 60);
+    }
+
+    function parseRecipeFromPdfLines(lines) {
+      const amountOnlyRe = new RegExp(`^(?:ca\\.?\\s*)?${IMPORT_NUM_RE}\\s*${IMPORT_UNIT_RE}$`, 'i');
+      const amountFirstRe = new RegExp(`^(?:ca\\.?\\s*)?${IMPORT_NUM_RE}\\s*${IMPORT_UNIT_RE}\\s+(.+)$`, 'i');
+      const percentRe = /^[\d.,]+\s*%$/;
+      const stepsHeaderRe = /^(zubereitung|küchen-ablauf|ablauf|anleitung|arbeitsschritte|so geht'?s|herstellung)\b/i;
+      const footerRe = /^(erstellt mit|seite \d+ von \d+)/i;
+      const stepStartRe = /^(\d{1,2})[.)]\s+(.+)$/;
+
+      const ingredients = [];
+      const steps = [];
+      let inSteps = false;
+      let lastIng = null;
+      let lastStep = null;
+
+      // Titel: größte Schrift auf Seite 1
+      const firstPage = lines.filter(l => l.page === 1 && l.text.length >= 3 && l.text.length <= 120);
+      let title = '';
+      if (firstPage.length) {
+        const maxSize = Math.max(...firstPage.map(l => l.size));
+        const titleLine = firstPage.find(l => l.size === maxSize);
+        if (titleLine && maxSize > Math.min(...firstPage.map(l => l.size)) * 1.15) title = titleLine.text;
+      }
+
+      lines.forEach(line => {
+        const first = line.cols[0].text;
+        if (footerRe.test(first)) { lastIng = null; lastStep = null; return; }
+        if (stepsHeaderRe.test(first) && line.cols.length === 1) { inSteps = true; lastIng = null; lastStep = null; return; }
+
+        if (inSteps) {
+          const m = first.match(stepStartRe);
+          if (m) {
+            const extra = line.cols.slice(1).map(c => c.text).join(' ');
+            lastStep = {
+              order: steps.length + 1,
+              heading: m[2],
+              meta: extra,
+              body: '',
+              durationMinutes: parseDurationMinutes(extra || m[2])
+            };
+            steps.push(lastStep);
+          } else if (lastStep) {
+            lastStep.body += (lastStep.body ? ' ' : '') + line.text;
+          }
+          return;
+        }
+
+        // Tabellenzeile: Name | Menge | (Prozent) | Hinweis
+        const amountIdx = line.cols.findIndex((c, idx) => idx > 0 && amountOnlyRe.test(c.text));
+        if (amountIdx > 0) {
+          const name = line.cols.slice(0, amountIdx).map(c => c.text).join(' ');
+          // Kennzahlen-Zeilen wie "1148 g | 1275 g | 70 %" sind keine Zutaten
+          if (!/[A-Za-zÄÖÜäöüß]{2}/.test(name) || amountOnlyRe.test(name)) { lastIng = null; return; }
+          const m = line.cols[amountIdx].text.match(amountOnlyRe);
+          const rest = line.cols.slice(amountIdx + 1).filter(c => !percentRe.test(c.text));
+          lastIng = {
+            amount: parseImportNumber(m[1]),
+            unit: m[2],
+            name,
+            note: rest.map(c => c.text).join(' '),
+            noteX: rest.length ? rest[0].x : null
+          };
+          ingredients.push(lastIng);
+          return;
+        }
+
+        // Fortsetzung der Hinweis-Spalte einer Tabellenzeile
+        if (lastIng && lastIng.noteX !== null && line.cols.length === 1 && Math.abs(line.cols[0].x - lastIng.noteX) < 6) {
+          lastIng.note += ' ' + first;
+          return;
+        }
+
+        // Fließtext-Zeile: "500 g Weizenmehl"
+        const af = line.cols.length === 1 ? first.replace(/^[•\-–*]\s*/, '').match(amountFirstRe) : null;
+        if (af) {
+          lastIng = { amount: parseImportNumber(af[1]), unit: af[2], name: af[3], note: '', noteX: null };
+          ingredients.push(lastIng);
+          return;
+        }
+
+        lastIng = null;
+      });
+
+      // Ohne Überschrift: nummerierte Zeilen im ganzen Text als Schritte nehmen
+      if (!inSteps) {
+        lines.forEach(line => {
+          const m = line.text.match(stepStartRe);
+          if (m) steps.push({ order: steps.length + 1, heading: m[2], meta: '', body: '', durationMinutes: parseDurationMinutes(m[2]) });
         });
       }
+
+      const freetext = lines.map(l => l.text).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+
+      return {
+        title,
+        ingredients: ingredients.map(({ noteX, ...ing }) => ({ ...ing, note: ing.note.replace(/\s+/g, ' ').trim() })),
+        steps: steps.map(s => ({
+          order: s.order,
+          instruction: s.body
+            ? `${s.heading}${s.meta ? ` (${s.meta})` : ''}: ${s.body}`
+            : `${s.heading}${s.meta ? ` (${s.meta})` : ''}`,
+          durationMinutes: s.durationMinutes
+        })),
+        freetext
+      };
     }
 
     function loadDemoImport(templateKey) {
@@ -2233,6 +2475,10 @@
       document.getElementById('apply-import-btn').disabled = false;
 
       titleEl.textContent = currentImportedRecipe.title;
+      const recognized = (currentImportedRecipe.ingredients || []).length > 0;
+      const statusBadge = document.getElementById('import-status-badge');
+      statusBadge.className = `inline-flex items-center gap-1.5 text-xs font-semibold ${recognized ? 'text-emerald-700' : 'text-amber-700'}`;
+      statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full ${recognized ? 'bg-emerald-600' : 'bg-amber-500'}"></span>${recognized ? 'Rezept erkannt' : 'Keine Zutaten erkannt'}`;
       fileNameEl.textContent = `Datei: ${currentImportedRecipe.fileName}`;
 
       if (currentImportedRecipe.sourceType === 'PDF') {
@@ -2265,11 +2511,15 @@
       const modeEl = document.querySelector('input[name="import-target-mode"]:checked');
       const mode = modeEl ? modeEl.value : 'STRUCTURED';
 
+      const noticeHtml = currentImportedRecipe.notice
+        ? `<div class="mb-3 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed">${escapeHtml(currentImportedRecipe.notice)}</div>`
+        : '';
+
       if (mode === 'STRUCTURED') {
         const ingHtml = (currentImportedRecipe.ingredients || []).map(i => `
           <li class="flex justify-between py-1 border-b border-parchment-200 last:border-none">
             <span class="text-roast-900">${escapeHtml(i.name)}</span>
-            <span class="font-semibold text-stone-800">${escapeHtml(i.amount)} ${escapeHtml(i.unit)}</span>
+            <span class="font-semibold text-stone-800 whitespace-nowrap pl-3">${escapeHtml(String(i.amount).replace('.', ','))} ${escapeHtml(i.unit)}</span>
           </li>
         `).join('');
 
@@ -2279,7 +2529,7 @@
           </li>
         `).join('');
 
-        container.innerHTML = `
+        container.innerHTML = noticeHtml + `
           <div class="space-y-3">
             <div>
               <span class="font-bold text-stone-600 uppercase tracking-wider text-[10px]">Zutaten (${currentImportedRecipe.ingredients.length})</span>
@@ -2292,7 +2542,7 @@
           </div>
         `;
       } else {
-        container.innerHTML = `
+        container.innerHTML = noticeHtml + `
           <div>
             <span class="font-bold text-stone-600 uppercase tracking-wider text-[10px]">Freitext</span>
             <div class="mt-1 bg-parchment-50 rounded-xl p-3 border border-parchment-300 whitespace-pre-line text-roast-900 leading-relaxed">${escapeHtml(currentImportedRecipe.freetext)}</div>
