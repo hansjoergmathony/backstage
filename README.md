@@ -15,3 +15,12 @@
    ```bash
    git clone [https://github.com/](https://github.com/)<dein-username>/<repo-name>.git
    cd <repo-name>
+
+## Datenspeicherung
+
+Alle Daten bleiben lokal im Browser:
+
+* **localStorage** (`backstage_journal_v3`): Texte der Einträge (Rezept, Kommentare, Bildunterschriften) und Foto-IDs.
+* **IndexedDB** (`backstage_media`): die Fotos selbst (bis zu 2 pro Eintrag). Sie werden beim Hochladen per Canvas auf max. 1600 px verkleinert und als JPEG komprimiert (Ziel ca. 450 KB).
+
+Ältere Einträge, deren Fotos noch direkt im localStorage lagen, werden beim ersten Öffnen automatisch nach IndexedDB verschoben (sehr große Fotos werden dabei nachkomprimiert). Ist IndexedDB nicht verfügbar, landen die komprimierten Fotos wie bisher im localStorage.
