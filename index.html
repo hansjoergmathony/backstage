@@ -97,7 +97,7 @@
             <span class="font-serif text-xl sm:text-2xl font-bold tracking-tight text-roast-900">BackStage</span>
             <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-              Lokal gespeichert (localStorage)
+              Lokal im Browser gespeichert
             </span>
           </div>
           <p class="text-xs text-stone-600">Dokumentierte Backvorgänge: Wann wurde was wie gebacken?</p>
@@ -292,12 +292,12 @@
             </div>
           </div>
 
-          <!-- Foto-Upload & Beispielbilder -->
+          <!-- Foto-Upload & Beispielbilder (bis zu 2 Fotos) -->
           <div class="pt-4 border-t border-parchment-300 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span class="block text-sm font-semibold text-roast-900">Backergebnis-Foto</span>
-                <span class="text-xs text-stone-600">Lokales Bild (.jpg, .png, .webp) oder Canvas-Beispielbild für dieses Backergebnis.</span>
+                <span class="block text-sm font-semibold text-roast-900">Backergebnis-Fotos</span>
+                <span class="text-xs text-stone-600">Bis zu 2 Fotos (.jpg, .png, .webp) – werden beim Hochladen automatisch verkleinert und platzsparend gespeichert.</span>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="applySamplePhoto('sauerteig')" class="px-2.5 py-1 rounded-lg bg-parchment-200 hover:bg-parchment-300 text-[11px] font-semibold text-roast-900">Beispiel: Brot</button>
@@ -306,33 +306,7 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
-              <div class="sm:col-span-5">
-                <div id="editor-photo-preview-box" class="aspect-[4/3] rounded-xl border-2 border-dashed border-parchment-300 bg-white overflow-hidden flex flex-col items-center justify-center text-center p-4">
-                  <span class="text-xs text-stone-500">Noch kein Foto ausgewählt</span>
-                </div>
-              </div>
-              <div class="sm:col-span-7 space-y-3">
-                <div class="flex flex-wrap items-center gap-2">
-                  <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-parchment-200 border border-parchment-300 text-xs sm:text-sm font-semibold text-roast-900 cursor-pointer transition-colors">
-                    <svg class="w-4 h-4 text-crust-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
-                    </svg>
-                    <span>Foto hochladen</span>
-                    <input id="entry-photo-input" type="file" accept="image/jpeg,image/png,image/webp" onchange="handleEditorPhotoUpload(event)" class="hidden" />
-                  </label>
-                  <button id="remove-photo-btn" type="button" onclick="removeEditorPhoto()" class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-red-700 hover:bg-red-50">
-                    Foto entfernen
-                  </button>
-                </div>
-
-                <div>
-                  <label for="entry-photo-caption" class="block text-xs font-semibold text-stone-700 mb-1">Bildunterschrift (optional)</label>
-                  <input id="entry-photo-caption" type="text" placeholder="z. B. Gleichmäßige Krume und goldbraune Kruste nach dem Auskühlen"
-                    class="w-full px-3.5 py-2 rounded-xl bg-white border border-parchment-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-crust-500/30 focus:border-crust-500" />
-                </div>
-              </div>
-            </div>
+            <div id="editor-photo-slots" class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start"></div>
           </div>
 
           <!-- Rezept-Erfassung: Import, Modus-Umschalter & Felder -->
@@ -565,7 +539,7 @@
         <div class="flex flex-wrap items-center gap-4">
           <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-roast-900 cursor-pointer">
             <input id="pdf-opt-photo" type="checkbox" checked onchange="renderPdfPreviewSheet()" class="w-4 h-4 rounded accent-amber-700" />
-            <span>Foto einbinden</span>
+            <span>Fotos einbinden</span>
           </label>
           <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-roast-900 cursor-pointer">
             <input id="pdf-opt-comments" type="checkbox" checked onchange="renderPdfPreviewSheet()" class="w-4 h-4 rounded accent-amber-700" />
@@ -609,7 +583,7 @@
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-roast-900/60 backdrop-blur-2xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-parchment-300 shadow-2xl max-w-md w-full p-6 space-y-4">
       <h3 class="font-serif text-xl font-bold text-roast-900">Eintrag löschen?</h3>
-      <p class="text-sm text-stone-600">Möchtest du diesen Journaleintrag inklusive Rezept, Foto und Kommentaren endgültig löschen?</p>
+      <p class="text-sm text-stone-600">Möchtest du diesen Journaleintrag inklusive Rezept, Fotos und Kommentaren endgültig löschen?</p>
       <div class="flex justify-end gap-2.5 pt-2">
         <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-parchment-300 text-sm font-semibold text-stone-700 hover:bg-parchment-100">
           Abbrechen
@@ -686,7 +660,7 @@
         ctx.font = '18px sans-serif';
         ctx.fillText('BackStage · Dokumentierter Backvorgang', 60, 282);
 
-        return canvas.toDataURL('image/png');
+        return canvas.toDataURL('image/jpeg', 0.85);
       } catch (err) {
         console.warn('Canvas-Bild konnte nicht erstellt werden:', err);
         return '';
@@ -775,7 +749,34 @@
       return `${year}-${month}-${day}`;
     }
 
+    const MAX_PHOTOS_PER_ENTRY = 2;
+
+    function createPhotoId() {
+      return 'photo-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    }
+
+    // Altes Format (entry.photo = {dataUrl, caption}) in das neue Format
+    // (entry.photos = [{id, dataUrl, caption}, …]) überführen.
+    function normalizeEntryPhotos(entry) {
+      const source = Array.isArray(entry.photos) ? entry.photos : (entry.photo ? [entry.photo] : []);
+      const photos = source
+        .filter(p => p && (p.dataUrl || p.id))
+        .map(p => {
+          if (!p.id) p.id = createPhotoId();
+          if (typeof p.dataUrl !== 'string') p.dataUrl = '';
+          if (typeof p.caption !== 'string') p.caption = '';
+          return p;
+        });
+      const { photo, ...rest } = entry;
+      return { ...rest, photos };
+    }
+
+    function getEntryPhotos(entry) {
+      return ((entry && entry.photos) || []).filter(p => p && p.dataUrl);
+    }
+
     function normalizeEntryDates(entry) {
+      entry = normalizeEntryPhotos(entry);
       const fallbackDate = (entry.createdAt && String(entry.createdAt).slice(0, 10)) || getTodayDateString();
       const bakedAt = /^\d{4}-\d{2}-\d{2}$/.test(entry.bakedAt || '') ? entry.bakedAt : fallbackDate;
       return {
@@ -909,17 +910,254 @@
       }
     }
 
+    /*
+     * Fotos liegen in IndexedDB (Kontingent i. d. R. viele hundert MB), im
+     * localStorage (ca. 5 MB pro Origin) stehen nur noch Texte + Foto-IDs.
+     * Ist IndexedDB nicht verfügbar, werden die (komprimierten) Fotos wie
+     * bisher direkt im localStorage abgelegt.
+     */
+    const PHOTO_DB_NAME = 'backstage_media';
+    const PHOTO_STORE_NAME = 'photos';
+    let photoDbPromise = null;
+    let photoDbAvailable = false;
+    const storedPhotoIds = new Set();
+    let photoSyncChain = Promise.resolve();
+
+    function openPhotoDb() {
+      if (!photoDbPromise) {
+        photoDbPromise = new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) {
+            reject(new Error('IndexedDB nicht verfügbar'));
+            return;
+          }
+          const req = indexedDB.open(PHOTO_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(PHOTO_STORE_NAME)) {
+              req.result.createObjectStore(PHOTO_STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+          req.onblocked = () => reject(new Error('IndexedDB blockiert'));
+        });
+      }
+      return photoDbPromise;
+    }
+
+    function runPhotoTransaction(mode, work) {
+      return openPhotoDb().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE_NAME, mode);
+        const store = tx.objectStore(PHOTO_STORE_NAME);
+        const result = work(store);
+        tx.oncomplete = () => resolve(result && 'value' in result ? result.value : undefined);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error('Transaktion abgebrochen'));
+      }));
+    }
+
+    function readAllStoredPhotos() {
+      return runPhotoTransaction('readonly', store => {
+        const out = { value: new Map() };
+        const req = store.openCursor();
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if (cursor) {
+            out.value.set(String(cursor.key), cursor.value);
+            cursor.continue();
+          }
+        };
+        return out;
+      });
+    }
+
+    // Schreibt neue Fotos in IndexedDB und entfernt nicht mehr referenzierte.
+    function syncPhotoStore(list, options = {}) {
+      const deleteOrphans = options.deleteOrphans !== false;
+      const wanted = new Map();
+      list.forEach(e => (e.photos || []).forEach(p => {
+        if (p && p.id && p.dataUrl) wanted.set(p.id, p.dataUrl);
+      }));
+      photoSyncChain = photoSyncChain.catch(() => {}).then(() => {
+        const toPut = [...wanted].filter(([id]) => !storedPhotoIds.has(id));
+        const toDelete = deleteOrphans ? [...storedPhotoIds].filter(id => !wanted.has(id)) : [];
+        if (toPut.length === 0 && toDelete.length === 0) return;
+        return runPhotoTransaction('readwrite', store => {
+          toPut.forEach(([id, dataUrl]) => store.put(dataUrl, id));
+          toDelete.forEach(id => store.delete(id));
+        }).then(() => {
+          toPut.forEach(([id]) => storedPhotoIds.add(id));
+          toDelete.forEach(id => storedPhotoIds.delete(id));
+        });
+      });
+      return photoSyncChain;
+    }
+
+    function serializeEntriesForStorage(list) {
+      return sortEntriesByBakedAtDesc(list).map(entry => {
+        const { photo, ...rest } = entry;
+        return {
+          ...rest,
+          photos: (entry.photos || []).map(p => (photoDbAvailable
+            ? { id: p.id, caption: p.caption || '' }
+            : { id: p.id, caption: p.caption || '', dataUrl: p.dataUrl || '' }))
+        };
+      });
+    }
+
+    function isQuotaError(err) {
+      return err && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED' || err.code === 22 || err.code === 1014);
+    }
+
     function saveEntries(list, options = {}) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(sortEntriesByBakedAtDesc(list)));
-        return true;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeEntriesForStorage(list)));
       } catch (err) {
         console.error('Fehler beim Speichern in localStorage:', err);
         if (!options.silent) {
-          showToast('Speicherlimit erreicht – bitte kleinere Bilder verwenden.');
+          showToast(isQuotaError(err)
+            ? 'Browser-Speicher voll – Eintrag konnte nicht gespeichert werden.'
+            : 'Eintrag konnte nicht gespeichert werden.');
         }
         return false;
       }
+      if (photoDbAvailable) {
+        syncPhotoStore(list).catch(err => {
+          console.error('Fehler beim Speichern der Fotos in IndexedDB:', err);
+          showToast(isQuotaError(err)
+            ? 'Browser-Speicher voll – Fotos konnten nicht gespeichert werden.'
+            : 'Fotos konnten nicht gespeichert werden.');
+        });
+      }
+      return true;
+    }
+
+    // Beim Start: Fotos aus IndexedDB laden, alte Einträge mit eingebetteten
+    // Fotos migrieren (inkl. Nachkomprimierung sehr großer Bilder).
+    async function initPhotoStorage() {
+      try {
+        await openPhotoDb();
+        photoDbAvailable = true;
+      } catch (err) {
+        console.warn('IndexedDB nicht nutzbar – Fotos bleiben im localStorage:', err);
+        photoDbAvailable = false;
+        return;
+      }
+
+      let stored;
+      try {
+        stored = await readAllStoredPhotos();
+      } catch (err) {
+        console.warn('Fotos konnten nicht aus IndexedDB gelesen werden:', err);
+        photoDbAvailable = false;
+        return;
+      }
+      stored.forEach((_, id) => storedPhotoIds.add(id));
+
+      let needsMigration = false;
+      for (const entry of entries) {
+        const kept = [];
+        for (const p of (entry.photos || [])) {
+          if (!p.dataUrl) {
+            p.dataUrl = stored.get(p.id) || '';
+            if (!p.dataUrl) {
+              needsMigration = true; // Verweis ohne Bild – verwerfen
+              continue;
+            }
+          } else {
+            needsMigration = true; // noch im localStorage eingebettet
+            if (p.dataUrl.length > PHOTO_TARGET_DATAURL_CHARS * 1.5) {
+              try {
+                p.dataUrl = await compressImageToDataUrl(p.dataUrl);
+                p.id = createPhotoId();
+              } catch (err) {
+                console.warn('Altes Foto konnte nicht nachkomprimiert werden:', err);
+              }
+            }
+          }
+          kept.push(p);
+        }
+        entry.photos = kept;
+      }
+
+      if (needsMigration) {
+        try {
+          // Erst Fotos sicher in IndexedDB ablegen, dann localStorage entschlacken.
+          await syncPhotoStore(entries);
+          saveEntries(entries, { silent: true });
+        } catch (err) {
+          console.error('Migration der Fotos nach IndexedDB fehlgeschlagen:', err);
+          photoDbAvailable = false;
+        }
+      } else {
+        syncPhotoStore(entries).catch(err => console.warn('Aufräumen der Fotos fehlgeschlagen:', err));
+      }
+
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => {});
+      }
+    }
+
+    /*
+     * Bildaufbereitung: Fotos per Canvas auf max. 1600 px Kantenlänge
+     * verkleinern und als JPEG komprimieren (Ziel: ca. 450 KB).
+     */
+    const PHOTO_MAX_EDGE_PX = 1600;
+    const PHOTO_TARGET_DATAURL_CHARS = 600000;
+
+    async function decodeImageSource(source) {
+      if (typeof Blob !== 'undefined' && source instanceof Blob && 'createImageBitmap' in window) {
+        try {
+          return await createImageBitmap(source, { imageOrientation: 'from-image' });
+        } catch (err) {
+          // Fallback über <img> unten
+        }
+      }
+      const objectUrl = (source instanceof Blob) ? URL.createObjectURL(source) : null;
+      try {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = objectUrl || source;
+        await img.decode();
+        return img;
+      } finally {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      }
+    }
+
+    async function compressImageToDataUrl(source) {
+      const image = await decodeImageSource(source);
+      const srcW = image.width || image.naturalWidth;
+      const srcH = image.height || image.naturalHeight;
+      if (!srcW || !srcH) throw new Error('Bild hat keine Abmessungen');
+
+      let maxEdge = PHOTO_MAX_EDGE_PX;
+      let best = '';
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const scale = Math.min(1, maxEdge / Math.max(srcW, srcH));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(srcW * scale));
+        canvas.height = Math.max(1, Math.round(srcH * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff'; // transparente PNGs bekommen weißen Hintergrund
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+        for (const quality of [0.85, 0.75, 0.65]) {
+          best = canvas.toDataURL('image/jpeg', quality);
+          if (best.length <= PHOTO_TARGET_DATAURL_CHARS) break;
+        }
+        if (best.length <= PHOTO_TARGET_DATAURL_CHARS) break;
+        maxEdge = Math.round(maxEdge * 0.75);
+      }
+      if (image.close) image.close();
+      return best;
+    }
+
+    function formatDataUrlSize(dataUrl) {
+      const base64Len = Math.max(0, dataUrl.length - dataUrl.indexOf(',') - 1);
+      const kb = Math.round(base64Len * 0.75 / 1024);
+      return kb >= 1024 ? `${(kb / 1024).toFixed(1).replace('.', ',')} MB` : `${kb} KB`;
     }
 
     // Anwendungszustand
@@ -929,7 +1167,8 @@
     let currentFilterMode = 'ALL';
     let currentMonthFilter = 'ALL';
     let editorRecipeMode = 'STRUCTURED';
-    let editorCurrentPhotoDataUrl = null;
+    let editorPhotos = [null, null];
+    let editorPhotoProcessingCount = 0;
     let editorIsNewBakeFromDuplicate = false;
     let editingCommentId = null;
     let pendingDeleteId = null;
@@ -1107,7 +1346,7 @@
           ...step,
           id: 'dup-step-' + Date.now() + '-' + idx
         })),
-        photo: null,
+        photos: [],
         comments: []
       }, { isDuplicateFromBake: true });
       showToast('Rezept als Basis für einen neuen Backtag übernommen – bitte Foto und Notizen ergänzen.');
@@ -1125,7 +1364,7 @@
       syncMonthFilterOptions();
 
       const totalEntries = entries.length;
-      const totalPhotos = entries.filter(e => e.photo && e.photo.dataUrl).length;
+      const totalPhotos = entries.reduce((sum, e) => sum + getEntryPhotos(e).length, 0);
       const totalComments = entries.reduce((sum, e) => sum + ((e.comments && e.comments.length) || 0), 0);
 
       document.getElementById('stat-entries').textContent = totalEntries;
@@ -1161,8 +1400,9 @@
       }
 
       grid.innerHTML = filtered.map(entry => {
-        const previewSrc = (entry.photo && entry.photo.dataUrl)
-          ? entry.photo.dataUrl
+        const firstPhoto = getEntryPhotos(entry)[0];
+        const previewSrc = firstPhoto
+          ? firstPhoto.dataUrl
           : generateBakeryPhotoDataUrl('fallback', entry.title);
         const modeLabel = entry.recipeMode === 'STRUCTURED' ? 'Strukturiert' : 'Freitext';
         const modeClass = entry.recipeMode === 'STRUCTURED'
@@ -1243,7 +1483,7 @@
       }
 
       const container = document.getElementById('detail-content');
-      const hasPhoto = entry.photo && entry.photo.dataUrl;
+      const detailPhotos = getEntryPhotos(entry);
 
       let recipeHtml = '';
       if (entry.recipeMode === 'STRUCTURED') {
@@ -1337,11 +1577,15 @@
             <h1 class="font-serif text-2xl sm:text-4xl font-bold text-roast-900">${escapeHtml(entry.title)}</h1>
           </div>
 
-          ${hasPhoto ? `
-            <figure class="bg-parchment-200/60">
-              <img src="${entry.photo.dataUrl}" alt="${escapeHtml(entry.title)}" class="w-full max-h-[460px] object-cover" />
-              ${entry.photo.caption ? `<figcaption class="px-6 py-3 text-xs sm:text-sm text-stone-700 bg-white border-t border-parchment-200 italic">${escapeHtml(entry.photo.caption)}</figcaption>` : ''}
-            </figure>
+          ${detailPhotos.length > 0 ? `
+            <div class="grid grid-cols-1 ${detailPhotos.length > 1 ? 'sm:grid-cols-2 gap-px bg-parchment-300' : ''}">
+              ${detailPhotos.map((p, idx) => `
+                <figure class="bg-parchment-200/60 flex flex-col">
+                  <img src="${p.dataUrl}" alt="${escapeHtml(entry.title)} – Foto ${idx + 1}" class="w-full ${detailPhotos.length > 1 ? 'aspect-[4/3]' : 'max-h-[460px]'} object-cover" />
+                  ${p.caption ? `<figcaption class="px-6 py-3 text-xs sm:text-sm text-stone-700 bg-white border-t border-parchment-200 italic flex-1">${escapeHtml(p.caption)}</figcaption>` : ''}
+                </figure>
+              `).join('')}
+            </div>
           ` : ''}
         </div>
 
@@ -1477,14 +1721,10 @@
         ? entryToEdit.bakedAt
         : getTodayDateString();
       document.getElementById('recipe-freetext-input').value = entryToEdit ? (entryToEdit.recipeFreetext || '') : '';
-      document.getElementById('entry-photo-caption').value = (!editorIsNewBakeFromDuplicate && entryToEdit && entryToEdit.photo)
-        ? (entryToEdit.photo.caption || '')
-        : '';
-
-      editorCurrentPhotoDataUrl = (!editorIsNewBakeFromDuplicate && entryToEdit && entryToEdit.photo)
-        ? entryToEdit.photo.dataUrl
-        : null;
-      updateEditorPhotoPreview();
+      const existingPhotos = (!editorIsNewBakeFromDuplicate && entryToEdit) ? getEntryPhotos(entryToEdit) : [];
+      editorPhotos = Array.from({ length: MAX_PHOTOS_PER_ENTRY }, (_, i) =>
+        existingPhotos[i] ? { ...existingPhotos[i] } : null);
+      renderEditorPhotoSlots();
 
       const ingList = document.getElementById('ingredients-list');
       const stepsList = document.getElementById('steps-list');
@@ -1585,51 +1825,125 @@
       list.appendChild(row);
     }
 
-    function handleEditorPhotoUpload(event) {
-      const file = event.target.files[0];
+    // Bildunterschriften aus den Eingabefeldern in den Editor-Zustand übernehmen
+    function syncEditorPhotoCaptions() {
+      document.querySelectorAll('#editor-photo-slots .editor-photo-caption').forEach(input => {
+        const slot = Number(input.dataset.slot);
+        if (editorPhotos[slot]) editorPhotos[slot].caption = input.value.trim();
+      });
+    }
+
+    function renderEditorPhotoSlots(processingSlot = null) {
+      const container = document.getElementById('editor-photo-slots');
+      if (!container) return;
+      container.innerHTML = editorPhotos.map((p, slot) => {
+        const isProcessing = processingSlot === slot;
+        const preview = isProcessing
+          ? `<span class="text-xs text-stone-500">Foto wird optimiert …</span>`
+          : p
+            ? `<img src="${p.dataUrl}" alt="Foto-Vorschau ${slot + 1}" class="w-full h-full object-cover" />`
+            : `<span class="text-xs text-stone-500">Noch kein Foto ausgewählt</span>`;
+        return `
+          <div class="space-y-2.5">
+            <span class="block text-xs font-semibold text-stone-700">Foto ${slot + 1}${slot === 0 ? ' (Titelbild)' : ''}</span>
+            <div class="aspect-[4/3] rounded-xl border-2 border-dashed border-parchment-300 bg-white overflow-hidden flex flex-col items-center justify-center text-center p-${p && !isProcessing ? '0' : '4'}">
+              ${preview}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-parchment-200 border border-parchment-300 text-xs sm:text-sm font-semibold text-roast-900 cursor-pointer transition-colors">
+                <svg class="w-4 h-4 text-crust-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+                </svg>
+                <span>${p ? 'Foto ersetzen' : 'Foto hochladen'}</span>
+                <input id="entry-photo-input-${slot}" type="file" accept="image/jpeg,image/png,image/webp" onchange="handleEditorPhotoUpload(event, ${slot})" class="hidden" />
+              </label>
+              ${p ? `<button type="button" onclick="removeEditorPhoto(${slot})" class="px-3 py-2 rounded-xl text-xs font-semibold text-red-700 hover:bg-red-50">Foto entfernen</button>` : ''}
+            </div>
+            <div>
+              <label for="entry-photo-caption-${slot}" class="block text-xs font-semibold text-stone-700 mb-1">Bildunterschrift (optional)</label>
+              <input id="entry-photo-caption-${slot}" data-slot="${slot}" type="text" ${p ? '' : 'disabled'} value="${escapeHtml(p ? (p.caption || '') : '')}"
+                placeholder="z. B. Gleichmäßige Krume und goldbraune Kruste"
+                class="editor-photo-caption w-full px-3.5 py-2 rounded-xl bg-white border border-parchment-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-crust-500/30 focus:border-crust-500 disabled:opacity-50" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handleEditorPhotoUpload(event, slot = 0) {
+      const input = event.target;
+      const file = input.files && input.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        editorCurrentPhotoDataUrl = e.target.result;
-        updateEditorPhotoPreview();
-        showToast('Foto übernommen');
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function applySamplePhoto(type) {
-      editorCurrentPhotoDataUrl = generateBakeryPhotoDataUrl(type);
-      updateEditorPhotoPreview();
-      showToast('Beispielbild eingefügt');
-    }
-
-    function removeEditorPhoto() {
-      editorCurrentPhotoDataUrl = null;
-      document.getElementById('entry-photo-input').value = '';
-      updateEditorPhotoPreview();
-    }
-
-    function updateEditorPhotoPreview() {
-      const box = document.getElementById('editor-photo-preview-box');
-      const removeBtn = document.getElementById('remove-photo-btn');
-      if (editorCurrentPhotoDataUrl) {
-        box.innerHTML = `<img src="${editorCurrentPhotoDataUrl}" alt="Foto-Vorschau" class="w-full h-full object-cover" />`;
-        removeBtn.classList.remove('hidden');
-      } else {
-        box.innerHTML = `<span class="text-xs text-stone-500">Noch kein Foto ausgewählt</span>`;
-        removeBtn.classList.add('hidden');
+      if (file.type && !file.type.startsWith('image/')) {
+        showToast('Bitte ein Bild (.jpg, .png, .webp) wählen.');
+        input.value = '';
+        return;
+      }
+      syncEditorPhotoCaptions();
+      editorPhotoProcessingCount++;
+      renderEditorPhotoSlots(slot);
+      try {
+        const dataUrl = await compressImageToDataUrl(file);
+        const previousCaption = editorPhotos[slot] ? editorPhotos[slot].caption : '';
+        editorPhotos[slot] = { id: createPhotoId(), dataUrl, caption: previousCaption || '' };
+        showToast(`Foto übernommen (optimiert auf ${formatDataUrlSize(dataUrl)})`);
+      } catch (err) {
+        console.error('Foto konnte nicht verarbeitet werden:', err);
+        showToast('Dieses Bild kann der Browser nicht lesen – bitte JPG, PNG oder WebP verwenden.');
+      } finally {
+        editorPhotoProcessingCount--;
+        syncEditorPhotoCaptions();
+        renderEditorPhotoSlots();
       }
     }
 
-    function saveEntryForm(event) {
+    function applySamplePhoto(type) {
+      syncEditorPhotoCaptions();
+      let slot = editorPhotos.findIndex(p => !p);
+      if (slot === -1) slot = editorPhotos.length - 1;
+      const previousCaption = editorPhotos[slot] ? editorPhotos[slot].caption : '';
+      editorPhotos[slot] = { id: createPhotoId(), dataUrl: generateBakeryPhotoDataUrl(type), caption: previousCaption || '' };
+      renderEditorPhotoSlots();
+      showToast(`Beispielbild als Foto ${slot + 1} eingefügt`);
+    }
+
+    function removeEditorPhoto(slot = 0) {
+      syncEditorPhotoCaptions();
+      editorPhotos[slot] = null;
+      renderEditorPhotoSlots();
+    }
+
+    // Neue Fotos zuerst in IndexedDB schreiben, damit der Eintrag nie auf ein
+    // Foto verweist, das (z. B. wegen vollem Speicher) gar nicht abgelegt wurde.
+    async function persistPhotosBeforeSave(list) {
+      if (!photoDbAvailable) return true;
+      try {
+        await syncPhotoStore(list, { deleteOrphans: false });
+        return true;
+      } catch (err) {
+        console.error('Fehler beim Speichern der Fotos in IndexedDB:', err);
+        showToast(isQuotaError(err)
+          ? 'Browser-Speicher voll – Fotos konnten nicht gespeichert werden.'
+          : 'Fotos konnten nicht gespeichert werden.');
+        return false;
+      }
+    }
+
+    async function saveEntryForm(event) {
       event.preventDefault();
       const editId = document.getElementById('editor-entry-id').value;
       const title = document.getElementById('entry-title').value.trim();
       const bakedAt = document.getElementById('entry-baked-at').value || getTodayDateString();
       if (!title) return;
 
+      if (editorPhotoProcessingCount > 0) {
+        showToast('Foto wird noch optimiert – bitte einen Moment warten.');
+        return;
+      }
+
       const freetext = document.getElementById('recipe-freetext-input').value.trim();
-      const caption = document.getElementById('entry-photo-caption').value.trim();
+      syncEditorPhotoCaptions();
+      const photos = editorPhotos.filter(Boolean).map(p => ({ ...p }));
 
       const ingredients = [];
       document.querySelectorAll('#ingredients-list .ingredient-row').forEach((row, idx) => {
@@ -1663,24 +1977,25 @@
       });
 
       const now = new Date().toISOString();
-      const photoObj = editorCurrentPhotoDataUrl
-        ? { dataUrl: editorCurrentPhotoDataUrl, caption }
-        : null;
-
       if (editId && !editorIsNewBakeFromDuplicate) {
         const existing = entries.find(e => e.id === editId);
         if (existing) {
-          existing.title = title;
-          existing.bakedAt = bakedAt;
-          existing.updatedAt = now;
-          existing.recipeMode = editorRecipeMode;
-          existing.recipeFreetext = freetext;
-          existing.ingredients = ingredients;
-          existing.steps = steps;
-          existing.photo = photoObj;
-          if (saveEntries(entries)) {
+          const previousState = { ...existing };
+          Object.assign(existing, {
+            title,
+            bakedAt,
+            updatedAt: now,
+            recipeMode: editorRecipeMode,
+            recipeFreetext: freetext,
+            ingredients,
+            steps,
+            photos
+          });
+          if (await persistPhotosBeforeSave(entries) && saveEntries(entries)) {
             navigateTo('detail', existing.id);
             showToast('Backergebnis aktualisiert');
+          } else {
+            Object.assign(existing, previousState); // Zustand nicht halb geändert lassen
           }
         }
       } else {
@@ -1694,14 +2009,16 @@
           recipeFreetext: freetext,
           ingredients,
           steps,
-          photo: photoObj,
+          photos,
           comments: []
         };
         entries.unshift(newEntry);
-        editorIsNewBakeFromDuplicate = false;
-        if (saveEntries(entries)) {
+        if (await persistPhotosBeforeSave(entries) && saveEntries(entries)) {
+          editorIsNewBakeFromDuplicate = false;
           navigateTo('detail', newEntry.id);
           showToast('Neuer Backtag gespeichert');
+        } else {
+          entries = entries.filter(e => e !== newEntry);
         }
       }
     }
@@ -2083,10 +2400,15 @@
         `;
       }
 
-      const photoSectionHtml = (includePhoto && entry.photo && entry.photo.dataUrl) ? `
-        <div class="space-y-1.5">
-          <img src="${entry.photo.dataUrl}" alt="${escapeHtml(entry.title)}" class="w-full max-h-64 object-cover rounded-xs border border-stone-300" />
-          ${entry.photo.caption ? `<p class="text-xs italic text-stone-600">${escapeHtml(entry.photo.caption)}</p>` : ''}
+      const pdfPhotos = includePhoto ? getEntryPhotos(entry) : [];
+      const photoSectionHtml = pdfPhotos.length > 0 ? `
+        <div class="grid ${pdfPhotos.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-3">
+          ${pdfPhotos.map(p => `
+            <div class="space-y-1.5">
+              <img src="${p.dataUrl}" alt="${escapeHtml(entry.title)}" class="w-full ${pdfPhotos.length > 1 ? 'h-40' : 'max-h-64'} object-cover rounded-xs border border-stone-300" />
+              ${p.caption ? `<p class="text-xs italic text-stone-600">${escapeHtml(p.caption)}</p>` : ''}
+            </div>
+          `).join('')}
         </div>
       ` : '';
 
@@ -2169,26 +2491,34 @@
       doc.line(margin, y, pageWidth - margin, y);
       y += 8;
 
-      if (includePhoto && entry.photo && entry.photo.dataUrl) {
-        const imgHeight = 68;
-        ensurePageSpace(imgHeight + 12);
-        try {
-          const format = entry.photo.dataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
-          doc.addImage(entry.photo.dataUrl, format, margin, y, contentWidth, imgHeight, undefined, 'FAST');
-          y += imgHeight + 4;
-          if (entry.photo.caption) {
+      const pdfPhotos = includePhoto ? getEntryPhotos(entry) : [];
+      if (pdfPhotos.length > 0) {
+        // Ein Foto: volle Breite. Zwei Fotos: nebeneinander.
+        const gap = 4;
+        const cols = pdfPhotos.length;
+        const imgWidth = (contentWidth - gap * (cols - 1)) / cols;
+        const imgHeight = cols > 1 ? 50 : 68;
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(9);
+        const captionLines = pdfPhotos.map(p => (p.caption ? doc.splitTextToSize(p.caption, imgWidth) : []));
+        const maxCaptionLines = Math.max(0, ...captionLines.map(l => l.length));
+        ensurePageSpace(imgHeight + 7 + maxCaptionLines * 4.5);
+        pdfPhotos.forEach((p, idx) => {
+          const x = margin + idx * (imgWidth + gap);
+          try {
+            const format = p.dataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+            doc.addImage(p.dataUrl, format, x, y, imgWidth, imgHeight, undefined, 'FAST');
+          } catch (err) {
+            console.warn('Foto konnte nicht ins PDF eingefügt werden:', err);
+          }
+          if (captionLines[idx].length > 0) {
             doc.setFont('helvetica', 'italic');
             doc.setFontSize(9);
             doc.setTextColor(95, 90, 85);
-            const capLines = doc.splitTextToSize(entry.photo.caption, contentWidth);
-            doc.text(capLines, margin, y);
-            y += capLines.length * 4.5 + 3;
-          } else {
-            y += 3;
+            doc.text(captionLines[idx], x, y + imgHeight + 4);
           }
-        } catch (err) {
-          console.warn('Foto konnte nicht ins PDF eingefügt werden:', err);
-        }
+        });
+        y += imgHeight + 4 + (maxCaptionLines > 0 ? maxCaptionLines * 4.5 + 3 : 3);
       }
 
       if (entry.recipeMode === 'STRUCTURED') {
@@ -2285,7 +2615,9 @@
 
     // Startansicht initialisieren
     window.addEventListener('DOMContentLoaded', () => {
-      renderOverview();
+      initPhotoStorage()
+        .catch(err => console.error('Foto-Speicher konnte nicht initialisiert werden:', err))
+        .finally(() => renderOverview());
     });
   </script>
 </body>
